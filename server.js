@@ -4,31 +4,12 @@ const path = require("path");
 const os = require("os");
 const crypto = require("crypto");
 const { WebSocketServer } = require("ws");
-const { MODES, PHOTOS } = require("./content");
+const { MODES, PHOTOS, MEME_TEMPLATES } = require("./content");
 const modeById = (id) => MODES.find((m) => m.id === id);
 
-// Meme-Vorlagen: Die Liste kommt von Imgflip, die Bilder werden nur verlinkt, nicht gespeichert.
+// Meme-Vorlagen (Einzelbilder, siehe content.js): werden nur verlinkt, nicht gespeichert.
 const MEME_SHARE = 0.7; // Anteil Memes in der Foto-Runde
-let memePool = [];
-async function loadMemes() {
-  try {
-    const r = await fetch("https://api.imgflip.com/get_memes", { signal: AbortSignal.timeout(10000) });
-    const j = await r.json();
-    const list = (j.data?.memes || [])
-      .map((m) => m.url)
-      .filter((u) => /^https:\/\/i\.imgflip\.com\/[\w]+\.(jpg|png)$/.test(u));
-    if (list.length > 10) {
-      memePool = list;
-      console.log(`Meme-Vorlagen geladen: ${list.length}`);
-      return;
-    }
-  } catch (e) {
-    console.log("Meme-Vorlagen konnten nicht geladen werden:", e.message);
-  }
-  setTimeout(loadMemes, 5 * 60 * 1000);
-}
-loadMemes();
-setInterval(loadMemes, 12 * 60 * 60 * 1000);
+const memePool = MEME_TEMPLATES;
 
 // Zieht ein Foto: meist eine Meme-Vorlage, sonst eines der lokalen Fotos.
 function pickPhoto(usedLocal, usedMemes) {

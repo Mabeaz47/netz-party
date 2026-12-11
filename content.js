@@ -258,4 +258,60 @@ const PHOTOS = [
   "/photos/w67.jpg",
 ];
 
-module.exports = { MODES, PHOTOS };
+// Meme-Vorlagen mit nur EINEM Bild (keine Mehrfach-Panels). Die Bilder werden von Imgflip verlinkt.
+// Ungeeignete Vorlage? Zeile löschen. Weitere: https://imgflip.com/memetemplates
+const MEME_TEMPLATES = [
+  "https://i.imgflip.com/1ur9b0.jpg", // Distracted Boyfriend
+  "https://i.imgflip.com/3oevdk.jpg", // Bernie I Am Once Again Asking For Your Support
+  "https://i.imgflip.com/46e43q.png", // Always Has Been
+  "https://i.imgflip.com/23ls.jpg", // Disaster Girl
+  "https://i.imgflip.com/28j0te.jpg", // Epic Handshake
+  "https://i.imgflip.com/2fm6x.jpg", // Waiting Skeleton
+  "https://i.imgflip.com/1ihzfe.jpg", // X, X Everywhere
+  "https://i.imgflip.com/3pdf2w.png", // Bernie Sanders Once Again Asking
+  "https://i.imgflip.com/54hjww.jpg", // Trade Offer
+  "https://i.imgflip.com/24y43o.jpg", // Change My Mind
+  "https://i.imgflip.com/21uy0f.jpg", // Y'all Got Any More Of That
+  "https://i.imgflip.com/1bij.jpg", // One Does Not Simply
+  "https://i.imgflip.com/3gdsh1.jpg", // George Bush 9/11
+  "https://i.imgflip.com/1otk96.jpg", // Mocking Spongebob
+  "https://i.imgflip.com/72epa9.png", // 0 days without (Lenny, Simpsons)
+  "https://i.imgflip.com/1o00in.jpg", // Is This A Pigeon
+  "https://i.imgflip.com/26am.jpg", // Ancient Aliens
+  "https://i.imgflip.com/8d317n.png", // Absolute Cinema
+  "https://i.imgflip.com/2xscjb.png", // You Guys are Getting Paid
+  "https://i.imgflip.com/gtj5t.jpg", // Oprah You Get A
+  "https://i.imgflip.com/64sz4u.png", // Megamind peeking
+  "https://i.imgflip.com/1h7in3.jpg", // Roll Safe Think About It
+  "https://i.imgflip.com/3eqjd8.jpg", // Spider Man Triple
+  "https://i.imgflip.com/3i7p.jpg", // Imagination Spongebob
+  "https://i.imgflip.com/1e7ql7.jpg", // Evil Kermit
+  "https://i.imgflip.com/1bip.jpg", // Bad Luck Brian
+  "https://i.imgflip.com/2oo7h0.jpg", // Domino Effect
+  "https://i.imgflip.com/1itoun.jpg", // Charlie Conspiracy (Always Sunny in Philidelphia)
+  "https://i.imgflip.com/3po4m7.jpg", // Anime Girl Hiding from Terminator
+  "https://i.imgflip.com/58eyvu.png", // where monkey
+  "https://i.imgflip.com/1bhw.jpg", // Grandma Finds The Internet
+  "https://i.imgflip.com/4acd7j.png", // Laughing Leo
+  "https://i.imgflip.com/3nx72a.png", // Grant Gustin over grave
+  "https://i.imgflip.com/3kwur5.jpg", // All My Homies Hate
+  "https://i.imgflip.com/1op9wy.jpg", // Whisper and Goosebumps
+  "https://i.imgflip.com/27qxmb.jpg", // You know, I'm something of a scientist myself
+  "https://i.imgflip.com/7b51kw.png", // A second plane has just hit
+  "https://i.imgflip.com/65939r.jpg", // Megamind no bitches
+  "https://i.imgflip.com/1bgw.jpg", // Futurama Fry
+  "https://i.imgflip.com/176h0h.jpg", // say the line bart! simpsons
+  "https://i.imgflip.com/1yxkcp.jpg", // Blank Nut Button
+  "https://i.imgflip.com/5o32tt.png", // Gus Fring we are not the same
+  "https://i.imgflip.com/39t1o.jpg", // Leonardo Dicaprio Cheers
+  "https://i.imgflip.com/2cjr7j.jpg", // is this butterfly
+  "https://i.imgflip.com/hmt3v.jpg", // Look At Me
+  "https://i.imgflip.com/44eggm.png", // Bugs bunny communist
+  "https://i.imgflip.com/hlmst.jpg", // I'm The Captain Now
+  "https://i.imgflip.com/5youx3.jpg", // whe i'm in a competition and my opponent is
+  "https://i.imgflip.com/9sw43.jpg", // But That's None Of My Business
+  "https://i.imgflip.com/8k0sa.jpg", // Star Wars Yoda
+  "https://i.imgflip.com/2t8r9a.png", // Here it comes
+];
+
+module.exports = { MODES, PHOTOS, MEME_TEMPLATES };
