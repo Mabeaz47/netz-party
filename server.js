@@ -277,7 +277,6 @@ function viewFor(room, me) {
     const it = room.items.find((x) => x.twisterId === me.id);
     base.task = {
       original: it.original,
-      writePrompt: it.writePrompt,
       submitted: it.twisted !== null,
       text: it.twisted,
     };
@@ -289,7 +288,6 @@ function viewFor(room, me) {
     base.vote = {
       index: room.voteIndex + 1,
       total: room.items.length,
-      writePrompt: it.writePrompt,
       original: it.original,
       twisted: it.twisted,
       involved: me.id === it.authorId || me.id === it.twisterId,

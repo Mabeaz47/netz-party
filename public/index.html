@@ -408,7 +408,7 @@
       return waiting("Fertig!", "Warte auf die anderen …", `<div class="twisthead"><small>${esc(m.twistLabel)}</small>${esc(t.text)}</div>`);
     }
     composer({
-      prompt: null, hint: m.twistHint, body: victimBody(m, t.original) + (t.writePrompt ? `<p class="hint center">Aufgabe des Autors: ${esc(t.writePrompt)}</p>` : ""),
+      prompt: null, hint: m.twistHint, body: victimBody(m, t.original),
       placeholder: m.twistPlaceholder, max: m.twistMax, rows: 90,
     });
   }
