@@ -211,8 +211,51 @@ const MODES = [
   },
 ];
 
-// Fotos liegen in public/photos (Unsplash-Lizenz, über picsum.photos geladen).
+// Fotos liegen in public/photos (p*: Unsplash-Lizenz, w*: gemeinfreie Fotos von Wikimedia Commons, siehe CREDITS.md).
 // Neue Fotos einfach als p<Nummer>.jpg ablegen und hier eintragen.
-const PHOTOS = ["/photos/p169.jpg", "/photos/p200.jpg", "/photos/p219.jpg", "/photos/p237.jpg", "/photos/p244.jpg", "/photos/p433.jpg", "/photos/p582.jpg", "/photos/p593.jpg", "/photos/p659.jpg", "/photos/p718.jpg", "/photos/p837.jpg", "/photos/p1003.jpg", "/photos/p1020.jpg", "/photos/p1025.jpg", "/photos/p1062.jpg", "/photos/p1074.jpg", "/photos/p1084.jpg", "/photos/p40.jpg", "/photos/p21.jpg", "/photos/p22.jpg", "/photos/p31.jpg", "/photos/p91.jpg", "/photos/p64.jpg", "/photos/p133.jpg", "/photos/p146.jpg", "/photos/p103.jpg", "/photos/p628.jpg"];
+const PHOTOS = [
+  "/photos/p237.jpg",
+  "/photos/p1025.jpg",
+  "/photos/p433.jpg",
+  "/photos/p593.jpg",
+  "/photos/p837.jpg",
+  "/photos/p1062.jpg",
+  "/photos/p1074.jpg",
+  "/photos/p244.jpg",
+  "/photos/p40.jpg",
+  "/photos/p21.jpg",
+  "/photos/p22.jpg",
+  "/photos/p31.jpg",
+  "/photos/p91.jpg",
+  "/photos/p64.jpg",
+  "/photos/p133.jpg",
+  "/photos/p146.jpg",
+  "/photos/p103.jpg",
+  "/photos/p628.jpg",
+  "/photos/w1.jpg",
+  "/photos/w5.jpg",
+  "/photos/w9.jpg",
+  "/photos/w10.jpg",
+  "/photos/w11.jpg",
+  "/photos/w12.jpg",
+  "/photos/w14.jpg",
+  "/photos/w17.jpg",
+  "/photos/w18.jpg",
+  "/photos/w19.jpg",
+  "/photos/w20.jpg",
+  "/photos/w23.jpg",
+  "/photos/w24.jpg",
+  "/photos/w25.jpg",
+  "/photos/w26.jpg",
+  "/photos/w27.jpg",
+  "/photos/w28.jpg",
+  "/photos/w29.jpg",
+  "/photos/w30.jpg",
+  "/photos/w72.jpg",
+  "/photos/w73.jpg",
+  "/photos/w76.jpg",
+  "/photos/w66.jpg",
+  "/photos/w67.jpg",
+];
 
 module.exports = { MODES, PHOTOS };
