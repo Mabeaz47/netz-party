@@ -8,7 +8,7 @@ const { MODES, PHOTOS, MEME_TEMPLATES } = require("./content");
 const modeById = (id) => MODES.find((m) => m.id === id);
 
 // Meme-Vorlagen (Einzelbilder, siehe content.js): werden nur verlinkt, nicht gespeichert.
-const MEME_SHARE = 0.7; // Anteil Memes in der Foto-Runde
+const MEME_SHARE = 0.5; // Anteil Memes in der Foto-Runde
 const memePool = MEME_TEMPLATES;
 
 // Zieht ein Foto: meist eine Meme-Vorlage, sonst eines der lokalen Fotos.
