@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Netz-Party · Fernseher</title>
+<style>
+  :root { --bg:#14102b; --card:#231c4a; --card2:#2e2560; --text:#f4f1ff; --muted:#a9a2d6; --accent:#ffcc33; --accent2:#ff4f9a; --good:#3ddc97; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow:hidden; }
+  #wrap { height:100vh; display:flex; flex-direction:column; padding:2.2vh 3vw; gap:2vh; }
+  #bar { height:1.2vh; background:var(--card); border-radius:99px; overflow:hidden; flex:none; visibility:hidden; }
+  #barfill { height:100%; width:100%; background:var(--accent); transition:width .25s linear; }
+  #barfill.low { background:var(--accent2); }
+  #head { display:flex; align-items:center; justify-content:space-between; font-size:2.6vh; color:var(--muted); flex:none; }
+  #head b { color:var(--text); }
+  #main { flex:1; min-height:0; display:flex; flex-direction:column; gap:2vh; }
+  h1 { font-size:7vh; margin:0; }
+  h1 span { color:var(--accent); }
+  h2 { font-size:5vh; margin:0; }
+  .center { text-align:center; }
+  .muted { color:var(--muted); }
+  .code { font-size:20vh; font-weight:900; letter-spacing:.18em; color:var(--accent); line-height:1; text-align:center; }
+  .url { font-size:4vh; text-align:center; }
+  .url b { color:var(--accent); }
+  .chips { display:flex; flex-wrap:wrap; gap:1.4vh 1.2vw; justify-content:center; }
+  .chip { background:var(--card); border-radius:99px; padding:1.2vh 2vw; font-size:3.6vh; font-weight:800; display:flex; gap:.8vw; align-items:center; }
+  .chip.ok { background:var(--good); color:#05301d; }
+  .chip.off { opacity:.4; }
+  .modebar { display:flex; align-items:center; gap:1.5vw; background:var(--card2); border-radius:3vh; padding:2vh 2.5vw; font-size:5.5vh; font-weight:900; }
+  .modebar .x2 { margin-left:auto; background:var(--accent2); color:#fff; border-radius:99px; padding:.4vh 1.4vw; font-size:3vh; }
+  .hint { font-size:3.8vh; line-height:1.3; text-align:center; }
+  .big { font-size:11vh; font-weight:900; text-align:center; color:var(--accent); }
+  .twisthead { background:#4a1f55; border:.5vh solid var(--accent2); border-radius:3vh; padding:2.5vh 2.5vw; font-size:5.2vh; font-weight:900; word-break:break-word; }
+  .twisthead small, .quote small { display:block; font-size:2.2vh; font-weight:700; letter-spacing:.06em; text-transform:uppercase; margin-bottom:.8vh; color:#ffb3d6; }
+  .quote { background:var(--card2); border-radius:3vh; padding:2.5vh 2.5vw; font-size:4.6vh; line-height:1.35; word-break:break-word; white-space:pre-wrap; }
+  .quote small { color:var(--muted); }
+  .tags { color:#7fd6ff; font-weight:800; font-size:4.4vh; padding:0 1vw; }
+  .photo { flex:1; min-height:0; display:flex; justify-content:center; }
+  .photo img { max-height:100%; max-width:100%; border:.6vh solid #fff; border-radius:1.5vh; box-shadow:0 1vh 0 #000; }
+  .split { display:flex; gap:3vw; flex:1; min-height:0; }
+  .split > div { flex:1; display:flex; flex-direction:column; gap:2vh; min-width:0; }
+  .row { display:flex; align-items:center; gap:1.5vw; background:var(--card); border-radius:2vh; padding:1.6vh 2vw; font-size:4.4vh; font-weight:800; }
+  .row .n { width:6vh; text-align:center; }
+  .row .name { flex:1; }
+  .row .sc { color:var(--accent); }
+  .row .bar { height:100%; }
+  .pts { display:flex; gap:3vw; justify-content:center; font-size:5vh; font-weight:900; }
+  .pts span { color:var(--accent); }
+  .pts div { background:var(--card); border-radius:3vh; padding:2vh 3vw; text-align:center; }
+  .pts small { display:block; font-size:2.6vh; color:var(--muted); font-weight:700; }
+  .trophy { font-size:18vh; text-align:center; line-height:1; }
+  .pop { animation: pop .5s ease-out; }
+  @keyframes pop { from { transform:scale(.7); opacity:0; } to { transform:scale(1); opacity:1; } }
+  #fs { position:fixed; right:1vw; bottom:1vh; background:var(--card2); color:var(--muted); border:0; border-radius:1vh; padding:.8vh 1vw; font-size:2vh; cursor:pointer; opacity:.6; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="bar"><div id="barfill"></div></div>
+  <div id="head"></div>
+  <div id="main"></div>
+</div>
+<button id="fs">Vollbild</button>
+<script>
+(() => {
+  const main = document.getElementById("main");
+  const head = document.getElementById("head");
+  const bar = document.getElementById("bar");
+  const fill = document.getElementById("barfill");
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  document.getElementById("fs").onclick = () => document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+
+  let ws, state = null, key = "", deadlineAt = 0, totalMs = 0, code = null;
+  const params = new URLSearchParams(location.search);
+  code = (params.get("code") || sessionStorage.getItem("tvcode") || "").toUpperCase();
+  let wake = null;
+
+  function connect() {
+    const proto = location.protocol === "https:" ? "wss" : "ws";
+    ws = new WebSocket(`${proto}://${location.host}`);
+    ws.onopen = () => ws.send(JSON.stringify({ type: "tv", code }));
+    ws.onmessage = (e) => {
+      const m = JSON.parse(e.data);
+      if (m.type === "tvjoined") { code = m.code; sessionStorage.setItem("tvcode", code); }
+      if (m.type === "state") onState(m.state);
+    };
+    ws.onclose = () => setTimeout(connect, 2000);
+  }
+  connect();
+  try { navigator.wakeLock && navigator.wakeLock.request("screen").then((l) => (wake = l)).catch(() => {}); } catch {}
+
+  function onState(s) {
+    state = s;
+    deadlineAt = Date.now() + s.remainingMs;
+    const k = [s.phase, s.round, s.vote ? s.vote.index : 0].join("|");
+    if (k !== key) { key = k; totalMs = s.remainingMs; render(); } else { refresh(); }
+    renderHead();
+  }
+
+  function renderHead() {
+    if (!state || state.phase === "lobby") { head.innerHTML = ""; return; }
+    const r = state.phase === "final" ? "Finale" : `Runde <b>${state.round}</b> von ${state.totalRounds}`;
+    head.innerHTML = `<span>${r}</span><span>Raum <b>${esc(state.code)}</b></span>`;
+  }
+
+  setInterval(() => {
+    if (!state || !deadlineAt || !["write", "twist", "vote", "voteResult"].includes(state.phase)) { bar.style.visibility = "hidden"; return; }
+    bar.style.visibility = "visible";
+    const left = Math.max(0, deadlineAt - Date.now());
+    fill.style.width = (totalMs ? Math.min(100, (left / totalMs) * 100) : 0) + "%";
+    fill.classList.toggle("low", left < 10000);
+  }, 250);
+
+  const chips = (showDone) => `<div class="chips" id="chips">` + state.players.map((p) =>
+    `<div class="chip ${showDone && p.done ? "ok" : ""} ${p.connected ? "" : "off"}">${esc(p.name)}${p.host ? " 👑" : ""}${showDone ? (p.done ? " ✓" : " …") : ""}</div>`).join("") + `</div>`;
+
+  function modeBar() {
+    const m = state.mode;
+    return `<div class="modebar"><span>${m.emoji}</span>${esc(m.name)}${m.mult > 1 ? `<span class="x2">Punkte ×${m.mult}</span>` : ""}</div>`;
+  }
+
+  function frame(v) {
+    const m = state.mode;
+    if (m.photo) {
+      return `<div class="photo"><img src="${esc(v.original)}" alt=""></div>
+        <div class="twisthead"><small>${esc(m.twistLabel)}</small>${esc(v.twisted)}</div>`;
+    }
+    const comment = `<div class="quote"><small>${esc(m.commentLabel)}</small>${esc(v.original)}</div>`;
+    if (m.twistAfter) return comment + `<div class="tags">${esc(v.twisted)}</div>`;
+    return `<div class="twisthead"><small>${esc(m.twistLabel)}</small>${esc(v.twisted)}</div>` + comment;
+  }
+
+  function board(withScore = true) {
+    const max = Math.max(1, ...state.players.map((p) => p.score));
+    return state.players.map((p, i) => `
+      <div class="row"><span class="n">${["🥇", "🥈", "🥉"][i] || i + 1 + "."}</span>
+        <span class="name">${esc(p.name)}</span>
+        <span class="sc">${p.score}</span></div>`).join("");
+  }
+
+  function render() {
+    if (!state) return;
+    const p = state.phase;
+    if (p === "lobby") {
+      main.innerHTML = `
+        <h1 class="center">Netz-<span>Party</span></h1>
+        <div class="url">Öffne <b>${esc(location.host)}</b> am Handy und gib diesen Code ein:</div>
+        <div class="code">${esc(state.code)}</div>
+        ${chips(false)}
+        <div class="muted center" style="font-size:3.2vh">${state.players.length} Spieler · Ab ${state.minPlayers} Spielern kann der Host (👑) starten</div>`;
+    } else if (p === "write" || p === "twist") {
+      const m = state.mode;
+      main.innerHTML = `
+        ${modeBar()}
+        <div class="hint">${esc(p === "write" ? m.victimHint : m.twistHint)}</div>
+        <div class="big" id="cnt"></div>
+        ${chips(true)}`;
+      refresh();
+    } else if (p === "vote") {
+      const v = state.vote;
+      main.innerHTML = `
+        ${modeBar()}
+        <div class="muted center" style="font-size:3vh">Beitrag ${v.index} von ${v.total} · Stimmt am Handy ab!</div>
+        ${frame(v)}
+        <div class="muted center" style="font-size:3.4vh" id="vc"></div>`;
+      refresh();
+    } else if (p === "voteResult") {
+      const v = state.vote;
+      main.innerHTML = `
+        ${modeBar()}
+        ${frame(v)}
+        <div class="pts pop">
+          <div><span>+${v.points.twister}</span><small>${esc(v.twisterName)} · Verdreher</small></div>
+          <div><span>+${v.points.author}</span><small>${esc(v.authorName)} · Autor</small></div>
+        </div>`;
+    } else if (p === "scores") {
+      main.innerHTML = `<h2 class="center">Zwischenstand nach Runde ${state.round}</h2><div style="display:flex;flex-direction:column;gap:1.4vh;max-width:70vw;margin:0 auto;width:100%">${board()}</div>`;
+    } else if (p === "final") {
+      main.innerHTML = `<div class="trophy pop">🏆</div><h2 class="center">${esc(state.players[0].name)} gewinnt!</h2><div style="display:flex;flex-direction:column;gap:1.2vh;max-width:70vw;margin:0 auto;width:100%">${board()}</div>`;
+    }
+  }
+
+  function refresh() {
+    const c = document.getElementById("chips");
+    if (c && (state.phase === "write" || state.phase === "twist")) {
+      c.outerHTML = chips(true);
+      const done = state.players.filter((x) => x.done).length;
+      const cnt = document.getElementById("cnt");
+      if (cnt) cnt.textContent = `${done} von ${state.players.length} fertig`;
+    }
+    const vc = document.getElementById("vc");
+    if (vc && state.vote) vc.textContent = `${state.vote.votedCount} von ${state.vote.voterCount} haben abgestimmt`;
+  }
+})();
+</script>
+</body>
+</html>

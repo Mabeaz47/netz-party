@@ -87,6 +87,7 @@ function newRoom() {
   return {
     code: makeCode(),
     players: [], // {id, token, name, ws, score, connected}
+    spectators: new Set(), // Fernseher-Ansichten (nur lesen)
     hostId: null,
     phase: "lobby", // lobby | write | twist | vote | voteResult | scores | final
     totalRounds: 3,
@@ -269,10 +270,10 @@ function viewFor(room, me) {
   if (room.items.length && ["write", "twist", "vote", "voteResult"].includes(room.phase)) {
     base.mode = publicMode(modeById(room.items[0].mode));
   }
-  if (room.phase === "write") {
+  if (room.phase === "write" && !me.tv) {
     const it = room.items.find((x) => x.authorId === me.id);
     base.task = { prompt: it.writePrompt, choices: it.choices, submitted: it.original !== null, text: it.original };
-  } else if (room.phase === "twist") {
+  } else if (room.phase === "twist" && !me.tv) {
     const it = room.items.find((x) => x.twisterId === me.id);
     base.task = {
       original: it.original,
@@ -329,9 +330,14 @@ function send(ws, msg) {
   if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg));
 }
 
+const TV_USER = { id: "tv", name: "TV", tv: true };
+
 function broadcast(room) {
   for (const p of room.players) {
     if (p.connected) send(p.ws, { type: "state", state: viewFor(room, p) });
+  }
+  for (const ws of room.spectators) {
+    send(ws, { type: "state", state: viewFor(room, TV_USER) });
   }
 }
 
@@ -340,6 +346,7 @@ function broadcast(room) {
 wss.on("connection", (ws) => {
   let room = null;
   let player = null;
+  let tvRoom = null;
   ws.isAlive = true;
   ws.on("pong", () => (ws.isAlive = true));
 
@@ -388,6 +395,20 @@ wss.on("connection", (ws) => {
       r.players.push(p);
       if (!r.hostId) r.hostId = p.id;
       attach(r, p);
+      return;
+    }
+
+    if (msg.type === "tv") {
+      let r = rooms.get(String(msg.code || "").toUpperCase().trim());
+      if (!r) {
+        if (msg.code && msg.strict) return send(ws, { type: "tvFailed" });
+        r = newRoom();
+        rooms.set(r.code, r);
+      }
+      tvRoom = r;
+      r.spectators.add(ws);
+      send(ws, { type: "tvjoined", code: r.code });
+      send(ws, { type: "state", state: viewFor(r, TV_USER) });
       return;
     }
 
@@ -474,6 +495,7 @@ wss.on("connection", (ws) => {
   });
 
   ws.on("close", () => {
+    if (tvRoom) tvRoom.spectators.delete(ws);
     if (!room || !player || player.ws !== ws) return;
     player.connected = false;
     if (room.phase === "lobby") {
