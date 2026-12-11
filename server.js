@@ -4,13 +4,15 @@ const path = require("path");
 const os = require("os");
 const crypto = require("crypto");
 const { WebSocketServer } = require("ws");
-const { WRITE_PROMPTS, TWIST_PROMPTS } = require("./content");
+const { MODES, PHOTOS } = require("./content");
+const modeById = (id) => MODES.find((m) => m.id === id);
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, "public");
 
 const WRITE_SECONDS = 90;
-const TWIST_SECONDS = 120;
+const PHOTO_PICK_SECONDS = 30;
+const TWIST_SECONDS = 100;
 const VOTE_SECONDS = 30;
 const RESULT_SECONDS = 6;
 const MIN_PLAYERS = 3;
@@ -74,8 +76,8 @@ function makeCode() {
 function cleanName(n) {
   return String(n || "").replace(/\s+/g, " ").trim().slice(0, 14);
 }
-function cleanText(t) {
-  return String(t || "").replace(/\s+/g, " ").trim().slice(0, MAX_TEXT);
+function cleanText(t, max = MAX_TEXT) {
+  return String(t || "").replace(/\s+/g, " ").trim().slice(0, max);
 }
 
 function newRoom() {
@@ -84,12 +86,12 @@ function newRoom() {
     players: [], // {id, token, name, ws, score, connected}
     hostId: null,
     phase: "lobby", // lobby | write | twist | vote | voteResult | scores | final
-    totalRounds: 2,
+    totalRounds: 3,
     round: 0,
     deadline: 0,
     timer: null,
-    usedWrite: new Set(),
-    usedTwist: new Set(),
+    used: {}, // pro Modus: schon benutzte Aufgaben
+    roundModes: [],
     order: [], // Spielerreihenfolge der Runde
     items: [], // pro Spieler ein Eintrag
     voteIndex: 0,
@@ -98,6 +100,7 @@ function newRoom() {
 }
 
 function pick(list, used) {
+  if (!list.length) return null;
   let pool = list.map((_, i) => i).filter((i) => !used.has(i));
   if (pool.length === 0) {
     used.clear();
@@ -128,8 +131,9 @@ function byId(room, id) {
 function startGame(room) {
   room.players.forEach((p) => (p.score = 0));
   room.round = 0;
-  room.usedWrite.clear();
-  room.usedTwist.clear();
+  room.used = {};
+  const normal = shuffle(MODES.filter((m) => !m.photo)).map((m) => m.id);
+  room.roundModes = [...normal.slice(0, room.totalRounds - 1), "photo"];
   startRound(room);
 }
 
@@ -139,23 +143,28 @@ function startRound(room) {
   const n = room.order.length;
   // Jeder Text geht an den Nachbarn in der Reihenfolge, der Versatz variiert je Runde.
   const shift = 1 + ((room.round - 1) % Math.max(1, n - 1));
+  const mode = modeById(room.roundModes[room.round - 1]);
+  const usedSet = (room.used[mode.id] = room.used[mode.id] || new Set());
+  const usedPhotos = (room.used.photos = room.used.photos || new Set());
   room.items = room.order.map((authorId, i) => ({
     authorId,
     twisterId: room.order[(i + shift) % n],
-    writePrompt: pick(WRITE_PROMPTS, room.usedWrite),
-    twistPrompt: pick(TWIST_PROMPTS, room.usedTwist),
+    mode: mode.id,
+    writePrompt: mode.photo ? null : pick(mode.prompts, usedSet),
+    choices: mode.photo ? [pick(PHOTOS, usedPhotos), pick(PHOTOS, usedPhotos)] : null,
     original: null,
     twisted: null,
     votes: {}, // voterId -> 1..3
   }));
   room.phase = "write";
-  setTimer(room, WRITE_SECONDS, () => endWrite(room));
+  setTimer(room, mode.photo ? PHOTO_PICK_SECONDS : WRITE_SECONDS, () => endWrite(room));
   broadcast(room);
 }
 
 function endWrite(room) {
   room.items.forEach((it) => {
-    if (it.original === null) it.original = "(… hat nichts geschrieben …)";
+    if (it.original === null)
+      it.original = it.choices ? it.choices[crypto.randomInt(2)] : "(… hat nichts geschrieben …)";
   });
   room.phase = "twist";
   setTimer(room, TWIST_SECONDS, () => endTwist(room));
@@ -165,7 +174,7 @@ function endWrite(room) {
 function endTwist(room) {
   // Wer nicht umgeschrieben hat, lässt den Originaltext stehen.
   room.items.forEach((it) => {
-    if (it.twisted === null) it.twisted = it.original;
+    if (it.twisted === null) it.twisted = "(… ist nichts eingefallen …)";
   });
   room.voteIndex = 0;
   beginVote(room);
@@ -184,7 +193,8 @@ function eligibleVoters(room, it) {
 function endVote(room) {
   const it = room.items[room.voteIndex];
   const sum = Object.values(it.votes).reduce((a, b) => a + b, 0);
-  it.points = { twister: sum * 100, author: sum * 50, sum };
+  const mult = modeById(it.mode).mult || 1;
+  it.points = { twister: sum * 100 * mult, author: sum * 50 * mult, sum, mult };
   const tw = byId(room, it.twisterId);
   const au = byId(room, it.authorId);
   if (tw) tw.score += it.points.twister;
@@ -253,13 +263,15 @@ function viewFor(room, me) {
       .sort((a, b) => (room.phase === "lobby" ? 0 : b.score - a.score)),
   };
 
+  if (room.items.length && ["write", "twist", "vote", "voteResult"].includes(room.phase)) {
+    base.mode = publicMode(modeById(room.items[0].mode));
+  }
   if (room.phase === "write") {
     const it = room.items.find((x) => x.authorId === me.id);
-    base.task = { prompt: it.writePrompt, submitted: it.original !== null, text: it.original };
+    base.task = { prompt: it.writePrompt, choices: it.choices, submitted: it.original !== null, text: it.original };
   } else if (room.phase === "twist") {
     const it = room.items.find((x) => x.twisterId === me.id);
     base.task = {
-      prompt: it.twistPrompt,
       original: it.original,
       writePrompt: it.writePrompt,
       submitted: it.twisted !== null,
@@ -274,7 +286,6 @@ function viewFor(room, me) {
       index: room.voteIndex + 1,
       total: room.items.length,
       writePrompt: it.writePrompt,
-      twistPrompt: it.twistPrompt,
       original: it.original,
       twisted: it.twisted,
       involved: me.id === it.authorId || me.id === it.twisterId,
@@ -289,6 +300,15 @@ function viewFor(room, me) {
     }
   }
   return base;
+}
+
+function publicMode(m) {
+  return {
+    id: m.id, name: m.name, emoji: m.emoji, photo: !!m.photo, mult: m.mult || 1,
+    victimHint: m.victimHint, twistHint: m.twistHint, twistLabel: m.twistLabel,
+    commentLabel: m.commentLabel, twistAfter: !!m.twistAfter,
+    twistPlaceholder: m.twistPlaceholder, twistMax: m.twistMax,
+  };
 }
 
 function isDone(room, p) {
@@ -385,19 +405,29 @@ wss.on("connection", (ws) => {
           return fail(`Ihr braucht mindestens ${MIN_PLAYERS} Spieler.`);
         // Wer offline ist, wird entfernt, damit niemand blockiert.
         room.players = room.players.filter((p) => p.connected);
-        room.totalRounds = [1, 2, 3].includes(msg.rounds) ? msg.rounds : 2;
+        room.totalRounds = [2, 3, 4].includes(msg.rounds) ? msg.rounds : 3;
         startGame(room);
         break;
       }
       case "submit": {
-        const text = cleanText(msg.text);
-        if (!text) return fail("Schreib erst etwas.");
         if (room.phase === "write") {
           const it = room.items.find((x) => x.authorId === player.id);
-          if (it && it.original === null) it.original = text;
+          if (!it || it.original !== null) return;
+          if (it.choices) {
+            const c = Number(msg.choice);
+            if (![0, 1].includes(c)) return;
+            it.original = it.choices[c];
+          } else {
+            const text = cleanText(msg.text);
+            if (!text) return fail("Schreib erst etwas.");
+            it.original = text;
+          }
         } else if (room.phase === "twist") {
           const it = room.items.find((x) => x.twisterId === player.id);
-          if (it && it.twisted === null) it.twisted = text;
+          if (!it || it.twisted !== null) return;
+          const text = cleanText(msg.text, modeById(it.mode).twistMax || MAX_TEXT);
+          if (!text) return fail("Schreib erst etwas.");
+          it.twisted = text;
         } else return;
         broadcast(room);
         maybeAdvance(room);

@@ -74,6 +74,17 @@
   .pts span { color: var(--accent); }
   .podium { text-align: center; font-size: 22px; font-weight: 800; }
   .spacer { flex: 1; }
+  .modebar { display: flex; align-items: center; gap: 10px; background: var(--card2); border-radius: var(--radius); padding: 12px 16px; font-weight: 800; font-size: 18px; }
+  .modebar .e { font-size: 28px; }
+  .modebar .x2 { margin-left: auto; background: var(--accent2); color: #fff; border-radius: 99px; padding: 3px 10px; font-size: 13px; }
+  .hint { color: var(--muted); font-size: 15px; line-height: 1.35; }
+  .twisthead { background: #4a1f55; border: 2px solid var(--accent2); border-radius: var(--radius); padding: 14px 16px; font-size: 20px; font-weight: 800; word-break: break-word; }
+  .twisthead small { display: block; color: #ffb3d6; font-size: 12px; font-weight: 700; margin-bottom: 4px; text-transform: uppercase; letter-spacing: .05em; }
+  .tags { color: #7fd6ff; font-weight: 700; font-size: 17px; word-break: break-word; padding: 0 4px; }
+  .photo { background: #111; border: 3px solid #fff; border-radius: 10px; padding: 26px 18px; text-align: center; font-size: 19px; line-height: 1.4; box-shadow: 0 6px 0 #000; }
+  .photo .cam { display: block; font-size: 46px; margin-bottom: 8px; }
+  .photochoice { text-align: left; width: 100%; background: #111; color: var(--text); border: 3px solid #fff; font-weight: 600; font-size: 17px; line-height: 1.4; padding: 18px; }
+  .photochoice:active { border-color: var(--accent); }
   .count { text-align: right; font-size: 13px; color: var(--muted); margin-top: -8px; }
 </style>
 </head>
@@ -97,6 +108,7 @@
   let deadlineAt = 0;
   let totalMs = 0;
   let draft = "";
+  let lastPhase = "";
   let wakeLock = null;
   let reconnectTimer = null;
   let manualClose = false;
@@ -168,6 +180,8 @@
     deadlineAt = Date.now() + s.remainingMs;
     const key = [s.phase, s.round, s.vote ? s.vote.index : 0, s.task ? s.task.submitted : "", s.task ? s.task.prompt : ""].join("|");
     if (key !== renderKey) {
+      if (s.phase !== lastPhase) draft = "";
+      lastPhase = s.phase;
       renderKey = key;
       totalMs = s.remainingMs;
       render();
@@ -243,7 +257,7 @@
     const code = (params.get("code") || "").toUpperCase();
     app.innerHTML = `
       <h1>Netz-<span>Party</span></h1>
-      <p class="muted">Schreibt Texte, verdreht sie gegenseitig und entscheidet, wer am lustigsten ist. Jeder spielt mit dem eigenen Handy.</p>
+      <p class="muted">Schreibt Kommentare und lasst sie von euren Freunden in den peinlichsten Zusammenhang setzen. Schwarzer Humor erlaubt. Jeder spielt mit dem eigenen Handy.</p>
       <div class="err" id="err"></div>
       <div class="card" style="display:flex;flex-direction:column;gap:12px">
         <input id="name" placeholder="Dein Name" maxlength="14" autocomplete="off" value="${esc(localStorage.getItem("netzname") || "")}">
@@ -281,10 +295,11 @@
       ${state.you.host ? `
         <div class="spacer"></div>
         <p class="center muted" id="startHint"></p>
+        <p class="center hint">Jede Runde ein anderer Modus. Die letzte Runde ist immer das Fotoportal mit doppelten Punkten.</p>
         <div class="row" style="align-items:center">
           <span class="muted" style="flex:0 0 auto">Runden:</span>
           <select id="rounds" style="font:inherit;font-size:18px;padding:12px;border-radius:12px;background:var(--card);color:var(--text);border:2px solid var(--card2)">
-            <option value="1">1</option><option value="2" selected>2</option><option value="3">3</option>
+            <option value="2">2</option><option value="3" selected>3</option><option value="4">4</option>
           </select>
         </div>
         <button id="startBtn">Spiel starten</button>`
@@ -309,14 +324,21 @@
     showHome();
   }
 
-  function composer({ prompt, label, original, originalLabel, placeholder, btn }) {
+  function modeBar() {
+    const m = state.mode;
+    return `<div class="modebar"><span class="e">${m.emoji}</span>${esc(m.name)}${m.mult > 1 ? '<span class="x2">Punkte ×' + m.mult + "</span>" : ""}</div>`;
+  }
+
+  function composer({ prompt, label, hint, body, placeholder, max, rows }) {
     app.innerHTML = `
-      <div class="prompt"><small>${esc(label)}</small>${esc(prompt)}</div>
-      ${original ? `<div class="quote"><small>${esc(originalLabel)}</small>${esc(original)}</div>` : ""}
+      ${modeBar()}
+      <p class="hint">${esc(hint)}</p>
+      ${prompt ? `<div class="prompt"><small>${esc(label)}</small>${esc(prompt)}</div>` : ""}
+      ${body || ""}
       <div class="err" id="err"></div>
-      <textarea id="txt" maxlength="${state.maxText}" placeholder="${esc(placeholder)}"></textarea>
-      <div class="count"><span id="cnt">0</span> / ${state.maxText}</div>
-      <button id="send">${esc(btn)}</button>
+      <textarea id="txt" style="min-height:${rows || 130}px" maxlength="${max}" placeholder="${esc(placeholder)}"></textarea>
+      <div class="count"><span id="cnt">0</span> / ${max}</div>
+      <button id="send">Abschicken</button>
       <div class="muted center" style="font-size:14px">Wer ist noch dran?</div>
       ${playersHtml(false, true)}
       ${state.you.host ? `<button class="secondary" id="skip">Phase überspringen (Host)</button>` : ""}`;
@@ -334,6 +356,7 @@
 
   function waiting(title, sub, extra = "") {
     app.innerHTML = `
+      ${modeBar()}
       <div class="big-emoji">✅</div>
       <h2 class="center">${esc(title)}</h2>
       <p class="center muted">${esc(sub)}</p>
@@ -345,39 +368,68 @@
     if (sk) sk.onclick = () => send({ type: "skip" });
   }
 
+  function victimBody(m, original) {
+    return m.photo
+      ? `<div class="photo"><span class="cam">📸</span>${esc(original)}</div>`
+      : `<div class="quote"><small>${esc(m.commentLabel)}</small>${esc(original)}</div>`;
+  }
+
   function write() {
-    const t = state.task;
-    if (t.submitted) { draft = ""; return waiting("Abgeschickt!", "Gleich bekommt jemand anderes deinen Text und verdreht ihn …", `<div class="quote"><small>Dein Text</small>${esc(t.text)}</div>`); }
-    composer({ prompt: t.prompt, label: "Deine Aufgabe", placeholder: "Schreib hier los …", btn: "Abschicken" });
+    const t = state.task, m = state.mode;
+    if (t.submitted) {
+      draft = "";
+      return waiting("Abgeschickt!", "Gleich bekommt jemand anderes deinen Beitrag und macht etwas Fieses daraus …", victimBody(m, t.text));
+    }
+    if (m.photo) {
+      app.innerHTML = `
+        ${modeBar()}
+        <p class="hint">${esc(m.victimHint)}</p>
+        <button class="photochoice" data-c="0">📸 ${esc(t.choices[0])}</button>
+        <button class="photochoice" data-c="1">📸 ${esc(t.choices[1])}</button>
+        <div class="muted center" style="font-size:14px">Wer ist noch dran?</div>
+        ${playersHtml(false, true)}
+        ${state.you.host ? `<button class="secondary" id="skip">Phase überspringen (Host)</button>` : ""}`;
+      app.querySelectorAll(".photochoice").forEach((b) => (b.onclick = () => send({ type: "submit", choice: Number(b.dataset.c) })));
+      const sk = document.getElementById("skip");
+      if (sk) sk.onclick = () => send({ type: "skip" });
+      return;
+    }
+    composer({ prompt: t.prompt, label: "Deine Aufgabe", hint: m.victimHint, placeholder: "Schreib hier los …", max: state.maxText });
   }
 
   function twist() {
-    const t = state.task;
-    if (t.submitted) { draft = ""; return waiting("Fertig verdreht!", "Warte auf die anderen …", `<div class="quote new"><small>Dein Ergebnis</small>${esc(t.text)}</div>`); }
-    if (!draft) draft = t.original;
+    const t = state.task, m = state.mode;
+    if (t.submitted) {
+      draft = "";
+      return waiting("Fertig!", "Warte auf die anderen …", `<div class="twisthead"><small>${esc(m.twistLabel)}</small>${esc(t.text)}</div>`);
+    }
     composer({
-      prompt: t.prompt, label: "Verdreh den Text", original: t.original,
-      originalLabel: `Original (Aufgabe: „${t.writePrompt}“)`,
-      placeholder: "Schreib den Text um …", btn: "Abschicken",
+      prompt: null, hint: m.twistHint, body: victimBody(m, t.original) + (t.writePrompt ? `<p class="hint center">Aufgabe des Autors: ${esc(t.writePrompt)}</p>` : ""),
+      placeholder: m.twistPlaceholder, max: m.twistMax, rows: 90,
     });
   }
 
-  function quotes(v) {
-    return `
-      <div class="quote"><small>Original · ${esc(v.writePrompt)}</small>${esc(v.original)}</div>
-      <div class="center muted">⬇ ${esc(v.twistPrompt)}</div>
-      <div class="quote new"><small>Verdreht</small>${esc(v.twisted)}</div>`;
+  function frame(v) {
+    const m = state.mode;
+    if (m.photo) {
+      return `<div class="photo"><span class="cam">📸</span>${esc(v.original)}</div>
+        <div class="twisthead"><small>${esc(m.twistLabel)}</small>${esc(v.twisted)}</div>`;
+    }
+    const comment = `<div class="quote"><small>${esc(m.commentLabel)}</small>${esc(v.original)}</div>`;
+    if (m.twistAfter) return comment + `<div class="tags">${esc(v.twisted)}</div>`;
+    return `<div class="twisthead"><small>${esc(m.twistLabel)}</small>${esc(v.twisted)}</div>` + comment;
   }
 
   function vote() {
     const v = state.vote;
     const opts = [[1, "🙂", "Okay"], [2, "😂", "Lustig"], [3, "🤣", "Mega"]];
     app.innerHTML = `
-      <div class="muted center">Text ${v.index} von ${v.total}</div>
-      ${quotes(v)}
+      ${modeBar()}
+      <div class="muted center">Beitrag ${v.index} von ${v.total}</div>
+      ${frame(v)}
       ${v.involved
         ? `<div class="card center"><p><b>Das ist dein Text!</b></p><p class="muted">Du darfst hier nicht abstimmen. Warte auf die anderen und drück die Daumen 🤞</p></div>`
-        : `<p class="center"><b>Wie lustig ist das Ergebnis?</b></p>
+        : `<p class="center"><b>Wie gut passt das (und wie fies ist es)?</b></p>
            <div class="votes">${opts.map(([n, e, l]) => `<button data-v="${n}" class="${v.myVote === n ? "sel" : ""}">${e}<small>${l}</small></button>`).join("")}</div>`}
       <p class="center muted" id="voteCount"></p>
       ${state.you.host ? `<button class="secondary" id="skip">Weiter (Host)</button>` : ""}`;
@@ -394,11 +446,13 @@
   function voteResult() {
     const v = state.vote;
     app.innerHTML = `
-      <div class="muted center">Text ${v.index} von ${v.total}</div>
-      ${quotes(v)}
+      ${modeBar()}
+      <div class="muted center">Beitrag ${v.index} von ${v.total}</div>
+      ${frame(v)}
       <div class="card">
         <p class="pts"><span>+${v.points.twister}</span> für ${esc(v.twisterName)} <span class="muted" style="font-size:14px">(Verdreher)</span></p>
         <p class="pts" style="margin-top:6px"><span>+${v.points.author}</span> für ${esc(v.authorName)} <span class="muted" style="font-size:14px">(Autor)</span></p>
+        ${v.points.mult > 1 ? '<p class="center muted" style="margin-top:8px">Doppelte Punkte im Fotoportal!</p>' : ""}
       </div>
       ${state.you.host ? `<button class="secondary" id="skip">Weiter (Host)</button>` : ""}`;
     const sk = document.getElementById("skip");
