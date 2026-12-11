@@ -82,8 +82,11 @@
   .twisthead small { display: block; color: #ffb3d6; font-size: 12px; font-weight: 700; margin-bottom: 4px; text-transform: uppercase; letter-spacing: .05em; }
   .tags { color: #7fd6ff; font-weight: 700; font-size: 17px; word-break: break-word; padding: 0 4px; }
   .photo { background: #111; border: 3px solid #fff; border-radius: 10px; padding: 26px 18px; text-align: center; font-size: 19px; line-height: 1.4; box-shadow: 0 6px 0 #000; }
-  .photo .cam { display: block; font-size: 46px; margin-bottom: 8px; }
-  .photochoice { text-align: left; width: 100%; background: #111; color: var(--text); border: 3px solid #fff; font-weight: 600; font-size: 17px; line-height: 1.4; padding: 18px; }
+  .photo { padding: 0; overflow: hidden; }
+  .photo img { display: block; width: 100%; height: auto; min-height: 140px; background: #222; }
+  .photochoice { padding: 0; overflow: hidden; }
+  .photochoice img { display: block; width: 100%; height: auto; min-height: 120px; background: #222; }
+  .photochoice { text-align: left; width: 100%; background: #111; color: var(--text); border: 3px solid #fff; font-weight: 600; font-size: 17px; line-height: 1.4; }
   .photochoice:active { border-color: var(--accent); }
   .count { text-align: right; font-size: 13px; color: var(--muted); margin-top: -8px; }
 </style>
@@ -370,7 +373,7 @@
 
   function victimBody(m, original) {
     return m.photo
-      ? `<div class="photo"><span class="cam">📸</span>${esc(original)}</div>`
+      ? `<div class="photo"><img src="${esc(original)}" alt="Foto"></div>`
       : `<div class="quote"><small>${esc(m.commentLabel)}</small>${esc(original)}</div>`;
   }
 
@@ -384,8 +387,8 @@
       app.innerHTML = `
         ${modeBar()}
         <p class="hint">${esc(m.victimHint)}</p>
-        <button class="photochoice" data-c="0">📸 ${esc(t.choices[0])}</button>
-        <button class="photochoice" data-c="1">📸 ${esc(t.choices[1])}</button>
+        <button class="photochoice" data-c="0"><img src="${esc(t.choices[0])}" alt="Foto 1"></button>
+        <button class="photochoice" data-c="1"><img src="${esc(t.choices[1])}" alt="Foto 2"></button>
         <div class="muted center" style="font-size:14px">Wer ist noch dran?</div>
         ${playersHtml(false, true)}
         ${state.you.host ? `<button class="secondary" id="skip">Phase überspringen (Host)</button>` : ""}`;
@@ -412,7 +415,7 @@
   function frame(v) {
     const m = state.mode;
     if (m.photo) {
-      return `<div class="photo"><span class="cam">📸</span>${esc(v.original)}</div>
+      return `<div class="photo"><img src="${esc(v.original)}" alt="Foto"></div>
         <div class="twisthead"><small>${esc(m.twistLabel)}</small>${esc(v.twisted)}</div>`;
     }
     const comment = `<div class="quote"><small>${esc(m.commentLabel)}</small>${esc(v.original)}</div>`;

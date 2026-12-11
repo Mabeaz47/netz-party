@@ -211,29 +211,8 @@ const MODES = [
   },
 ];
 
-// Fotos werden als Beschreibung gezeigt (jedes Foto = eine kurze Szene).
-const PHOTOS = [
-  "Ein Mann im Hasenkostüm weint vor einem offenen Sarg.",
-  "Ein Kind hält einen toten Hamster hoch, im Hintergrund brennt ein Haus.",
-  "Eine Gruppe Rentner posiert grinsend mit einem Rettungsring mitten auf der Autobahn.",
-  "Ein Mann im Hawaiihemd hält ein Schild: „Ich war es nicht“.",
-  "Zwei Clowns küssen sich vor einem Krankenwagen.",
-  "Eine Braut sitzt allein auf einem Müllcontainer und isst Pizza.",
-  "Ein Mann in Unterhose steht auf dem Kirchendach und winkt.",
-  "Ein nasser Hund im Anzug sitzt hinter dem Richtertisch im Gerichtssaal.",
-  "Ein Mann im Bademantel starrt in einen Kühlschrank voller Puppenköpfe.",
-  "Eine Oma mit Sonnenbrille hält eine Kettensäge und lächelt in die Kamera.",
-  "Ein Politiker lacht bei einer Eröffnung, hinter ihm stürzt das Gebäude ein.",
-  "Ein Taucher im Anzug sitzt neben einem Gartenzwerg in einem leeren Freibad.",
-  "Ein Mann hält ein Baby und eine Bratwurst und sieht panisch aus.",
-  "Eine Schulklasse winkt fröhlich vor einem Schild „Betreten verboten – Lebensgefahr“.",
-  "Ein Zauberer im Jogginganzug zersägt eine Frau, die dabei auf ihr Handy schaut.",
-  "Ein Mann im Fahrradhelm steht regungslos im Wald und starrt in die Kamera.",
-  "Ein Pärchen macht ein Selfie vor einem brennenden Wohnwagen.",
-  "Ein Pfarrer und ein Hund sitzen gemeinsam im Whirlpool.",
-  "Ein Mann im Anzug liegt mitten auf der Tanzfläche, alle tanzen einfach weiter.",
-  "Drei Kinder in Superheldenkostümen stehen am Rand einer Klippe.",
-  "Eine Frau in Skiausrüstung steht mitten in der Wüste und winkt einem Kamel zu.",
-];
+// Fotos liegen in public/photos (Unsplash-Lizenz, über picsum.photos geladen).
+// Neue Fotos einfach als p<Nummer>.jpg ablegen und hier eintragen.
+const PHOTOS = ["/photos/p169.jpg", "/photos/p200.jpg", "/photos/p219.jpg", "/photos/p237.jpg", "/photos/p244.jpg", "/photos/p433.jpg", "/photos/p582.jpg", "/photos/p593.jpg", "/photos/p659.jpg", "/photos/p718.jpg", "/photos/p837.jpg", "/photos/p1003.jpg", "/photos/p1020.jpg", "/photos/p1025.jpg", "/photos/p1062.jpg", "/photos/p1074.jpg", "/photos/p1084.jpg", "/photos/p40.jpg", "/photos/p21.jpg", "/photos/p22.jpg", "/photos/p31.jpg", "/photos/p91.jpg", "/photos/p64.jpg", "/photos/p133.jpg", "/photos/p146.jpg", "/photos/p103.jpg", "/photos/p628.jpg"];
 
 module.exports = { MODES, PHOTOS };
