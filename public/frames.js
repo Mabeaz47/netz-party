@@ -129,7 +129,7 @@
       case "photo":
         body = `
           <div class="fr-card"><div class="fr-pad" style="padding-bottom:0">${head(who, "hat ein Foto geteilt")}</div>
-            <img class="fr-img" src="${esc(v.original)}" alt="Foto">
+            <img class="fr-img" src="${esc(v.original)}" alt="Foto" onerror="this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22600%22 height=%22400%22%3E%3Crect width=%22600%22 height=%22400%22 fill=%22%23333%22/%3E%3Ctext x=%22300%22 y=%22210%22 fill=%22%23aaa%22 font-family=%22sans-serif%22 font-size=%2228%22 text-anchor=%22middle%22%3EBild nicht geladen%3C/text%3E%3C/svg%3E'">
             <div class="fr-pad"><div class="fr-text"><b>${esc(who)}</b> ${twist}</div>
               <div class="fr-actions"><span>❤️ ${fmt(likes * 11)}</span><span>💬 ${seed % 60}</span><span>↗</span></div></div></div>`;
         break;

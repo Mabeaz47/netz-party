@@ -376,7 +376,7 @@
 
   function victimBody(m, original) {
     return m.photo
-      ? `<div class="photo"><img src="${esc(original)}" alt="Foto"></div>`
+      ? `<div class="photo"><img src="${esc(original)}" alt="Foto" onerror="this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22600%22 height=%22400%22%3E%3Crect width=%22600%22 height=%22400%22 fill=%22%23333%22/%3E%3Ctext x=%22300%22 y=%22210%22 fill=%22%23aaa%22 font-family=%22sans-serif%22 font-size=%2228%22 text-anchor=%22middle%22%3EBild nicht geladen%3C/text%3E%3C/svg%3E'"></div>`
       : `<div class="quote"><small>${esc(m.commentLabel)}</small>${esc(original)}</div>`;
   }
 
@@ -390,8 +390,8 @@
       app.innerHTML = `
         ${modeBar()}
         <p class="hint">${esc(m.victimHint)}</p>
-        <button class="photochoice" data-c="0"><img src="${esc(t.choices[0])}" alt="Foto 1"></button>
-        <button class="photochoice" data-c="1"><img src="${esc(t.choices[1])}" alt="Foto 2"></button>
+        <button class="photochoice" data-c="0"><img src="${esc(t.choices[0])}" alt="Foto 1" onerror="this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22600%22 height=%22400%22%3E%3Crect width=%22600%22 height=%22400%22 fill=%22%23333%22/%3E%3Ctext x=%22300%22 y=%22210%22 fill=%22%23aaa%22 font-family=%22sans-serif%22 font-size=%2228%22 text-anchor=%22middle%22%3EBild nicht geladen%3C/text%3E%3C/svg%3E'"></button>
+        <button class="photochoice" data-c="1"><img src="${esc(t.choices[1])}" alt="Foto 2" onerror="this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22600%22 height=%22400%22%3E%3Crect width=%22600%22 height=%22400%22 fill=%22%23333%22/%3E%3Ctext x=%22300%22 y=%22210%22 fill=%22%23aaa%22 font-family=%22sans-serif%22 font-size=%2228%22 text-anchor=%22middle%22%3EBild nicht geladen%3C/text%3E%3C/svg%3E'"></button>
         <div class="muted center" style="font-size:14px">Wer ist noch dran?</div>
         ${playersHtml(false, true)}
         ${state.you.host ? `<button class="secondary" id="skip">Phase überspringen (Host)</button>` : ""}`;

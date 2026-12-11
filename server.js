@@ -7,6 +7,35 @@ const { WebSocketServer } = require("ws");
 const { MODES, PHOTOS } = require("./content");
 const modeById = (id) => MODES.find((m) => m.id === id);
 
+// Meme-Vorlagen: Die Liste kommt von Imgflip, die Bilder werden nur verlinkt, nicht gespeichert.
+const MEME_SHARE = 0.7; // Anteil Memes in der Foto-Runde
+let memePool = [];
+async function loadMemes() {
+  try {
+    const r = await fetch("https://api.imgflip.com/get_memes", { signal: AbortSignal.timeout(10000) });
+    const j = await r.json();
+    const list = (j.data?.memes || [])
+      .map((m) => m.url)
+      .filter((u) => /^https:\/\/i\.imgflip\.com\/[\w]+\.(jpg|png)$/.test(u));
+    if (list.length > 10) {
+      memePool = list;
+      console.log(`Meme-Vorlagen geladen: ${list.length}`);
+      return;
+    }
+  } catch (e) {
+    console.log("Meme-Vorlagen konnten nicht geladen werden:", e.message);
+  }
+  setTimeout(loadMemes, 5 * 60 * 1000);
+}
+loadMemes();
+setInterval(loadMemes, 12 * 60 * 60 * 1000);
+
+// Zieht ein Foto: meist eine Meme-Vorlage, sonst eines der lokalen Fotos.
+function pickPhoto(usedLocal, usedMemes) {
+  if (memePool.length && Math.random() < MEME_SHARE) return pick(memePool, usedMemes);
+  return pick(PHOTOS, usedLocal);
+}
+
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, "public");
 
@@ -103,6 +132,13 @@ function newRoom() {
   };
 }
 
+function twoPhotos(usedLocal, usedMemes) {
+  const a = pickPhoto(usedLocal, usedMemes);
+  let b = pickPhoto(usedLocal, usedMemes);
+  for (let i = 0; i < 5 && b === a; i++) b = pickPhoto(usedLocal, usedMemes);
+  return [a, b];
+}
+
 function pick(list, used) {
   if (!list.length) return null;
   let pool = list.map((_, i) => i).filter((i) => !used.has(i));
@@ -150,12 +186,13 @@ function startRound(room) {
   const mode = modeById(room.roundModes[room.round - 1]);
   const usedSet = (room.used[mode.id] = room.used[mode.id] || new Set());
   const usedPhotos = (room.used.photos = room.used.photos || new Set());
+  const usedMemes = (room.used.memes = room.used.memes || new Set());
   room.items = room.order.map((authorId, i) => ({
     authorId,
     twisterId: room.order[(i + shift) % n],
     mode: mode.id,
     writePrompt: mode.photo ? null : pick(mode.prompts, usedSet),
-    choices: mode.photo ? [pick(PHOTOS, usedPhotos), pick(PHOTOS, usedPhotos)] : null,
+    choices: mode.photo ? twoPhotos(usedPhotos, usedMemes) : null,
     original: null,
     twisted: null,
     votes: {}, // voterId -> 1..3
