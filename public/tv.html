@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Netz-Party · Fernseher</title>
+<link rel="stylesheet" href="/frames.css">
+<script src="/frames.js"></script>
 <style>
   :root { --bg:#14102b; --card:#231c4a; --card2:#2e2560; --text:#f4f1ff; --muted:#a9a2d6; --accent:#ffcc33; --accent2:#ff4f9a; --good:#3ddc97; }
   * { box-sizing: border-box; }
@@ -122,14 +124,7 @@
   }
 
   function frame(v) {
-    const m = state.mode;
-    if (m.photo) {
-      return `<div class="photo"><img src="${esc(v.original)}" alt=""></div>
-        <div class="twisthead"><small>${esc(m.twistLabel)}</small>${esc(v.twisted)}</div>`;
-    }
-    const comment = `<div class="quote"><small>${esc(m.commentLabel)}</small>${esc(v.original)}</div>`;
-    if (m.twistAfter) return comment + `<div class="tags">${esc(v.twisted)}</div>`;
-    return `<div class="twisthead"><small>${esc(m.twistLabel)}</small>${esc(v.twisted)}</div>` + comment;
+    return window.Frames.render(state.mode, v, { tv: true });
   }
 
   function board(withScore = true) {

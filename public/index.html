@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#14102b">
 <title>Netz-Party</title>
+<link rel="stylesheet" href="/frames.css">
+<script src="/frames.js"></script>
 <style>
   :root {
     --bg: #14102b;
@@ -414,14 +416,7 @@
   }
 
   function frame(v) {
-    const m = state.mode;
-    if (m.photo) {
-      return `<div class="photo"><img src="${esc(v.original)}" alt="Foto"></div>
-        <div class="twisthead"><small>${esc(m.twistLabel)}</small>${esc(v.twisted)}</div>`;
-    }
-    const comment = `<div class="quote"><small>${esc(m.commentLabel)}</small>${esc(v.original)}</div>`;
-    if (m.twistAfter) return comment + `<div class="tags">${esc(v.twisted)}</div>`;
-    return `<div class="twisthead"><small>${esc(m.twistLabel)}</small>${esc(v.twisted)}</div>` + comment;
+    return window.Frames.render(state.mode, v);
   }
 
   function vote() {

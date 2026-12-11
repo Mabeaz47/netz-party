@@ -291,6 +291,7 @@ function viewFor(room, me) {
       original: it.original,
       twisted: it.twisted,
       involved: me.id === it.authorId || me.id === it.twisterId,
+      authorName: author ? author.name : "?",
       myVote: it.votes[me.id] || 0,
       votedCount: Object.keys(it.votes).length,
       voterCount: voters.length,
