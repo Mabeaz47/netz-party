@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#14102b">
+<title>Netz-Party</title>
+<style>
+  :root {
+    --bg: #14102b;
+    --card: #231c4a;
+    --card2: #2e2560;
+    --text: #f4f1ff;
+    --muted: #a9a2d6;
+    --accent: #ffcc33;
+    --accent2: #ff4f9a;
+    --good: #3ddc97;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { display: flex; flex-direction: column; min-height: 100dvh;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  #top { display: none; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 10px 16px; font-size: 14px; color: var(--muted); }
+  #top b { color: var(--text); }
+  #timer { height: 6px; background: var(--card); display: none; }
+  #timerbar { height: 100%; width: 100%; background: var(--accent); transition: width .25s linear; }
+  #timerbar.low { background: var(--accent2); }
+  main { flex: 1; width: 100%; max-width: 520px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  h1 { font-size: 34px; margin: 18px 0 0; line-height: 1.05; }
+  h1 span { color: var(--accent); }
+  h2 { margin: 0; font-size: 22px; }
+  p { margin: 0; line-height: 1.4; }
+  .muted { color: var(--muted); }
+  .card { background: var(--card); border-radius: var(--radius); padding: 16px; }
+  .prompt { background: var(--accent); color: #2a1f00; font-weight: 700; font-size: 20px; line-height: 1.3;
+    border-radius: var(--radius); padding: 18px; }
+  .prompt small { display: block; font-weight: 600; opacity: .7; font-size: 13px; margin-bottom: 6px; text-transform: uppercase; letter-spacing: .05em; }
+  .quote { background: var(--card2); border-radius: var(--radius); padding: 16px; font-size: 18px; line-height: 1.4; word-break: break-word; white-space: pre-wrap; }
+  .quote small { display: block; color: var(--muted); font-size: 12px; margin-bottom: 6px; text-transform: uppercase; letter-spacing: .05em; }
+  .quote.new { background: #4a1f55; border: 2px solid var(--accent2); }
+  input, textarea { width: 100%; font: inherit; font-size: 18px; color: var(--text); background: var(--card);
+    border: 2px solid var(--card2); border-radius: 14px; padding: 14px; outline: none; }
+  input:focus, textarea:focus { border-color: var(--accent); }
+  textarea { min-height: 150px; resize: none; }
+  input.code { text-transform: uppercase; letter-spacing: .4em; text-align: center; font-size: 28px; font-weight: 800; }
+  button { font: inherit; font-weight: 800; font-size: 18px; border: 0; border-radius: 14px; padding: 16px;
+    background: var(--accent); color: #2a1f00; cursor: pointer; width: 100%; }
+  button:active { transform: scale(.98); }
+  button.secondary { background: var(--card2); color: var(--text); }
+  button:disabled { opacity: .4; }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; }
+  .players { display: flex; flex-direction: column; gap: 8px; }
+  .player { display: flex; align-items: center; gap: 10px; background: var(--card); border-radius: 12px; padding: 10px 14px; }
+  .player .name { flex: 1; font-weight: 700; }
+  .player .score { font-weight: 800; color: var(--accent); }
+  .player.off { opacity: .45; }
+  .chip { font-size: 12px; padding: 3px 8px; border-radius: 99px; background: var(--card2); color: var(--muted); }
+  .chip.ok { background: var(--good); color: #05301d; }
+  .roomcode { text-align: center; }
+  .roomcode .big { font-size: 56px; font-weight: 900; letter-spacing: .15em; color: var(--accent); line-height: 1; }
+  .votes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .votes button { background: var(--card2); color: var(--text); font-size: 38px; padding: 18px 4px; display: flex; flex-direction: column; gap: 4px; align-items: center; }
+  .votes button small { font-size: 13px; font-weight: 700; color: var(--muted); }
+  .votes button.sel { background: var(--accent); }
+  .votes button.sel small { color: #2a1f00; }
+  .err { background: #5a1830; color: #ffd0de; padding: 12px 14px; border-radius: 12px; display: none; }
+  .center { text-align: center; }
+  .big-emoji { font-size: 64px; text-align: center; }
+  .pts { text-align: center; font-size: 22px; font-weight: 800; }
+  .pts span { color: var(--accent); }
+  .podium { text-align: center; font-size: 22px; font-weight: 800; }
+  .spacer { flex: 1; }
+  .count { text-align: right; font-size: 13px; color: var(--muted); margin-top: -8px; }
+</style>
+</head>
+<body>
+<div id="top"></div>
+<div id="timer"><div id="timerbar"></div></div>
+<main id="app"></main>
+
+<script>
+(() => {
+  const app = document.getElementById("app");
+  const top = document.getElementById("top");
+  const timerBox = document.getElementById("timer");
+  const timerBar = document.getElementById("timerbar");
+
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  let ws = null;
+  let state = null;
+  let renderKey = "";
+  let deadlineAt = 0;
+  let totalMs = 0;
+  let draft = "";
+  let wakeLock = null;
+  let reconnectTimer = null;
+  let manualClose = false;
+
+  const saved = () => { try { return JSON.parse(localStorage.getItem("netzparty") || "null"); } catch { return null; } };
+  const save = (o) => localStorage.setItem("netzparty", JSON.stringify(o));
+  const clearSaved = () => localStorage.removeItem("netzparty");
+
+  // ---------- Verbindung ----------
+  function connect(onOpen) {
+    manualClose = false;
+    const proto = location.protocol === "https:" ? "wss" : "ws";
+    ws = new WebSocket(`${proto}://${location.host}`);
+    ws.onopen = () => onOpen && onOpen();
+    ws.onmessage = (e) => {
+      const msg = JSON.parse(e.data);
+      if (msg.type === "joined") {
+        save({ code: msg.code, token: msg.token });
+      } else if (msg.type === "state") {
+        onState(msg.state);
+      } else if (msg.type === "error") {
+        showError(msg.message);
+      } else if (msg.type === "rejoinFailed") {
+        clearSaved();
+        state = null;
+        renderKey = "";
+        showHome();
+      }
+    };
+    ws.onclose = () => {
+      if (manualClose) return;
+      clearTimeout(reconnectTimer);
+      reconnectTimer = setTimeout(tryRejoin, 1500);
+    };
+  }
+
+  function tryRejoin() {
+    const s = saved();
+    if (!s) return showHome();
+    connect(() => ws.send(JSON.stringify({ type: "rejoin", code: s.code, token: s.token })));
+  }
+
+  function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+
+  function showError(message) {
+    const el = document.getElementById("err");
+    if (el) { el.textContent = message; el.style.display = "block"; }
+    else alert(message);
+  }
+
+  async function keepAwake() {
+    try {
+      if ("wakeLock" in navigator && !wakeLock) {
+        wakeLock = await navigator.wakeLock.request("screen");
+        wakeLock.addEventListener("release", () => (wakeLock = null));
+      }
+    } catch {}
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      if (state) keepAwake();
+      if (state && (!ws || ws.readyState > 1)) tryRejoin();
+    }
+  });
+
+  // ---------- Zustand ----------
+  function onState(s) {
+    state = s;
+    deadlineAt = Date.now() + s.remainingMs;
+    const key = [s.phase, s.round, s.vote ? s.vote.index : 0, s.task ? s.task.submitted : "", s.task ? s.task.prompt : ""].join("|");
+    if (key !== renderKey) {
+      renderKey = key;
+      totalMs = s.remainingMs;
+      render();
+    } else {
+      updateDynamic();
+    }
+    renderTop();
+    keepAwake();
+  }
+
+  function renderTop() {
+    if (!state || state.phase === "lobby") { top.style.display = "none"; return; }
+    top.style.display = "flex";
+    const roundTxt = state.phase === "final" ? "Finale" : `Runde <b>${state.round}</b> von ${state.totalRounds}`;
+    top.innerHTML = `<span>${roundTxt}</span><span>Raum <b>${esc(state.code)}</b> · ${esc(state.you.name)}</span>`;
+  }
+
+  setInterval(() => {
+    if (!state || !deadlineAt || !["write", "twist", "vote", "voteResult"].includes(state.phase)) {
+      timerBox.style.display = "none";
+      return;
+    }
+    timerBox.style.display = "block";
+    const left = Math.max(0, deadlineAt - Date.now());
+    const pct = totalMs ? Math.min(100, (left / totalMs) * 100) : 0;
+    timerBar.style.width = pct + "%";
+    timerBar.classList.toggle("low", left < 10000);
+  }, 250);
+
+  // ---------- Hilfen ----------
+  function playersHtml(withScore, showDone) {
+    return `<div class="players" id="playerList">` + state.players.map((p, i) => `
+      <div class="player ${p.connected ? "" : "off"}">
+        ${withScore ? `<span>${["🥇", "🥈", "🥉"][i] || (i + 1) + "."}</span>` : ""}
+        <span class="name">${esc(p.name)}${p.host ? " 👑" : ""}${p.id === state.you.id ? " (du)" : ""}</span>
+        ${showDone ? `<span class="chip ${p.done ? "ok" : ""}">${p.done ? "fertig" : "…"}</span>` : ""}
+        ${withScore ? `<span class="score">${p.score}</span>` : ""}
+      </div>`).join("") + `</div>`;
+  }
+
+  function updateDynamic() {
+    const list = document.getElementById("playerList");
+    if (list) {
+      const mode = list.dataset.mode;
+      if (mode === "lobby") list.outerHTML = playersHtml(false, false).replace('id="playerList"', 'id="playerList" data-mode="lobby"');
+      else if (mode === "done") list.outerHTML = playersHtml(false, true).replace('id="playerList"', 'id="playerList" data-mode="done"');
+    }
+    const start = document.getElementById("startBtn");
+    if (start && state.phase === "lobby") {
+      const n = state.players.filter((p) => p.connected).length;
+      start.disabled = n < state.minPlayers;
+      const hint = document.getElementById("startHint");
+      if (hint) hint.textContent = n < state.minPlayers ? `Noch ${state.minPlayers - n} Spieler fehlen (mind. ${state.minPlayers}).` : `${n} Spieler bereit!`;
+    }
+    const vc = document.getElementById("voteCount");
+    if (vc && state.vote) vc.textContent = `${state.vote.votedCount} von ${state.vote.voterCount} haben abgestimmt`;
+  }
+
+  function render() {
+    if (!state) return showHome();
+    const fn = { lobby, write, twist, vote, voteResult, scores, final }[state.phase];
+    fn && fn();
+    const list = document.getElementById("playerList");
+    if (list) list.dataset.mode = list.dataset.mode || (state.phase === "lobby" ? "lobby" : ["write", "twist", "vote"].includes(state.phase) ? "done" : "");
+    updateDynamic();
+  }
+
+  // ---------- Bildschirme ----------
+  function showHome() {
+    top.style.display = "none";
+    timerBox.style.display = "none";
+    const params = new URLSearchParams(location.search);
+    const code = (params.get("code") || "").toUpperCase();
+    app.innerHTML = `
+      <h1>Netz-<span>Party</span></h1>
+      <p class="muted">Schreibt Texte, verdreht sie gegenseitig und entscheidet, wer am lustigsten ist. Jeder spielt mit dem eigenen Handy.</p>
+      <div class="err" id="err"></div>
+      <div class="card" style="display:flex;flex-direction:column;gap:12px">
+        <input id="name" placeholder="Dein Name" maxlength="14" autocomplete="off" value="${esc(localStorage.getItem("netzname") || "")}">
+        ${code ? "" : `<button id="create">Neues Spiel starten</button>
+        <p class="center muted">oder einem Spiel beitreten</p>`}
+        <input id="code" class="code" placeholder="CODE" maxlength="4" autocomplete="off" value="${esc(code)}">
+        <button id="join" class="${code ? "" : "secondary"}">Beitreten</button>
+      </div>`;
+    const go = (type) => {
+      const name = document.getElementById("name").value.trim();
+      if (!name) return showError("Bitte gib einen Namen ein.");
+      localStorage.setItem("netzname", name);
+      const code = document.getElementById("code").value.trim();
+      if (type === "join" && code.length !== 4) return showError("Der Code hat 4 Buchstaben.");
+      const doSend = () => ws.send(JSON.stringify({ type, name, code }));
+      if (ws && ws.readyState === 1) doSend(); else connect(doSend);
+    };
+    const c = document.getElementById("create");
+    if (c) c.onclick = () => go("create");
+    document.getElementById("join").onclick = () => go("join");
+  }
+
+  function lobby() {
+    const url = `${location.origin}/?code=${state.code}`;
+    app.innerHTML = `
+      <div class="card roomcode">
+        <p class="muted">Raum-Code</p>
+        <div class="big">${esc(state.code)}</div>
+        <p class="muted" style="margin-top:10px">Die anderen öffnen diese Seite und geben den Code ein.</p>
+      </div>
+      <button class="secondary" id="share">Einladungslink teilen</button>
+      <div class="err" id="err"></div>
+      <h2>Spieler</h2>
+      ${playersHtml(false, false)}
+      ${state.you.host ? `
+        <div class="spacer"></div>
+        <p class="center muted" id="startHint"></p>
+        <div class="row" style="align-items:center">
+          <span class="muted" style="flex:0 0 auto">Runden:</span>
+          <select id="rounds" style="font:inherit;font-size:18px;padding:12px;border-radius:12px;background:var(--card);color:var(--text);border:2px solid var(--card2)">
+            <option value="1">1</option><option value="2" selected>2</option><option value="3">3</option>
+          </select>
+        </div>
+        <button id="startBtn">Spiel starten</button>`
+        : `<div class="spacer"></div><p class="center muted">Warte, bis ${esc(state.players.find((p) => p.host)?.name || "der Host")} das Spiel startet …</p>`}
+      <button class="secondary" id="leave">Raum verlassen</button>`;
+    document.getElementById("share").onclick = async () => {
+      if (navigator.share) { try { await navigator.share({ title: "Netz-Party", text: `Komm ins Spiel! Code: ${state.code}`, url }); return; } catch {} }
+      try { await navigator.clipboard.writeText(url); document.getElementById("share").textContent = "Link kopiert ✓"; }
+      catch { prompt("Link zum Teilen:", url); }
+    };
+    const sb = document.getElementById("startBtn");
+    if (sb) sb.onclick = () => send({ type: "start", rounds: Number(document.getElementById("rounds").value) });
+    document.getElementById("leave").onclick = leave;
+  }
+
+  function leave() {
+    manualClose = true;
+    clearSaved();
+    if (ws) ws.close();
+    state = null; renderKey = "";
+    history.replaceState(null, "", location.pathname);
+    showHome();
+  }
+
+  function composer({ prompt, label, original, originalLabel, placeholder, btn }) {
+    app.innerHTML = `
+      <div class="prompt"><small>${esc(label)}</small>${esc(prompt)}</div>
+      ${original ? `<div class="quote"><small>${esc(originalLabel)}</small>${esc(original)}</div>` : ""}
+      <div class="err" id="err"></div>
+      <textarea id="txt" maxlength="${state.maxText}" placeholder="${esc(placeholder)}"></textarea>
+      <div class="count"><span id="cnt">0</span> / ${state.maxText}</div>
+      <button id="send">${esc(btn)}</button>
+      <div class="muted center" style="font-size:14px">Wer ist noch dran?</div>
+      ${playersHtml(false, true)}
+      ${state.you.host ? `<button class="secondary" id="skip">Phase überspringen (Host)</button>` : ""}`;
+    const txt = document.getElementById("txt");
+    txt.value = draft;
+    document.getElementById("cnt").textContent = txt.value.length;
+    txt.oninput = () => { draft = txt.value; document.getElementById("cnt").textContent = txt.value.length; };
+    document.getElementById("send").onclick = () => {
+      if (!txt.value.trim()) return showError("Schreib erst etwas.");
+      send({ type: "submit", text: txt.value });
+    };
+    const sk = document.getElementById("skip");
+    if (sk) sk.onclick = () => send({ type: "skip" });
+  }
+
+  function waiting(title, sub, extra = "") {
+    app.innerHTML = `
+      <div class="big-emoji">✅</div>
+      <h2 class="center">${esc(title)}</h2>
+      <p class="center muted">${esc(sub)}</p>
+      ${extra}
+      <div class="muted center" style="font-size:14px">Wer ist noch dran?</div>
+      ${playersHtml(false, true)}
+      ${state.you.host ? `<button class="secondary" id="skip">Phase überspringen (Host)</button>` : ""}`;
+    const sk = document.getElementById("skip");
+    if (sk) sk.onclick = () => send({ type: "skip" });
+  }
+
+  function write() {
+    const t = state.task;
+    if (t.submitted) { draft = ""; return waiting("Abgeschickt!", "Gleich bekommt jemand anderes deinen Text und verdreht ihn …", `<div class="quote"><small>Dein Text</small>${esc(t.text)}</div>`); }
+    composer({ prompt: t.prompt, label: "Deine Aufgabe", placeholder: "Schreib hier los …", btn: "Abschicken" });
+  }
+
+  function twist() {
+    const t = state.task;
+    if (t.submitted) { draft = ""; return waiting("Fertig verdreht!", "Warte auf die anderen …", `<div class="quote new"><small>Dein Ergebnis</small>${esc(t.text)}</div>`); }
+    if (!draft) draft = t.original;
+    composer({
+      prompt: t.prompt, label: "Verdreh den Text", original: t.original,
+      originalLabel: `Original (Aufgabe: „${t.writePrompt}“)`,
+      placeholder: "Schreib den Text um …", btn: "Abschicken",
+    });
+  }
+
+  function quotes(v) {
+    return `
+      <div class="quote"><small>Original · ${esc(v.writePrompt)}</small>${esc(v.original)}</div>
+      <div class="center muted">⬇ ${esc(v.twistPrompt)}</div>
+      <div class="quote new"><small>Verdreht</small>${esc(v.twisted)}</div>`;
+  }
+
+  function vote() {
+    const v = state.vote;
+    const opts = [[1, "🙂", "Okay"], [2, "😂", "Lustig"], [3, "🤣", "Mega"]];
+    app.innerHTML = `
+      <div class="muted center">Text ${v.index} von ${v.total}</div>
+      ${quotes(v)}
+      ${v.involved
+        ? `<div class="card center"><p><b>Das ist dein Text!</b></p><p class="muted">Du darfst hier nicht abstimmen. Warte auf die anderen und drück die Daumen 🤞</p></div>`
+        : `<p class="center"><b>Wie lustig ist das Ergebnis?</b></p>
+           <div class="votes">${opts.map(([n, e, l]) => `<button data-v="${n}" class="${v.myVote === n ? "sel" : ""}">${e}<small>${l}</small></button>`).join("")}</div>`}
+      <p class="center muted" id="voteCount"></p>
+      ${state.you.host ? `<button class="secondary" id="skip">Weiter (Host)</button>` : ""}`;
+    app.querySelectorAll(".votes button").forEach((b) => {
+      b.onclick = () => {
+        send({ type: "vote", value: Number(b.dataset.v) });
+        app.querySelectorAll(".votes button").forEach((x) => x.classList.toggle("sel", x === b));
+      };
+    });
+    const sk = document.getElementById("skip");
+    if (sk) sk.onclick = () => send({ type: "skip" });
+  }
+
+  function voteResult() {
+    const v = state.vote;
+    app.innerHTML = `
+      <div class="muted center">Text ${v.index} von ${v.total}</div>
+      ${quotes(v)}
+      <div class="card">
+        <p class="pts"><span>+${v.points.twister}</span> für ${esc(v.twisterName)} <span class="muted" style="font-size:14px">(Verdreher)</span></p>
+        <p class="pts" style="margin-top:6px"><span>+${v.points.author}</span> für ${esc(v.authorName)} <span class="muted" style="font-size:14px">(Autor)</span></p>
+      </div>
+      ${state.you.host ? `<button class="secondary" id="skip">Weiter (Host)</button>` : ""}`;
+    const sk = document.getElementById("skip");
+    if (sk) sk.onclick = () => send({ type: "skip" });
+  }
+
+  function scores() {
+    app.innerHTML = `
+      <h2 class="center">Zwischenstand nach Runde ${state.round}</h2>
+      ${playersHtml(true, false)}
+      <div class="spacer"></div>
+      ${state.you.host
+        ? `<button id="next">Nächste Runde</button>`
+        : `<p class="center muted">Warte auf den Host …</p>`}`;
+    const n = document.getElementById("next");
+    if (n) n.onclick = () => send({ type: "nextRound" });
+  }
+
+  function final() {
+    const w = state.players[0];
+    app.innerHTML = `
+      <div class="big-emoji">🏆</div>
+      <div class="podium">${esc(w.name)} gewinnt!</div>
+      ${playersHtml(true, false)}
+      <div class="spacer"></div>
+      ${state.you.host
+        ? `<button id="again">Nochmal spielen</button>`
+        : `<p class="center muted">Der Host kann eine neue Runde starten.</p>`}
+      <button class="secondary" id="leave">Raum verlassen</button>`;
+    const a = document.getElementById("again");
+    if (a) a.onclick = () => send({ type: "again" });
+    document.getElementById("leave").onclick = leave;
+  }
+
+  // ---------- Start ----------
+  if (saved() && !new URLSearchParams(location.search).get("code")) tryRejoin();
+  else if (saved()) tryRejoin();
+  else showHome();
+})();
+</script>
+</body>
+</html>

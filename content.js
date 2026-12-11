@@ -1,0 +1,61 @@
+// Aufgaben für das Spiel. Gerne erweitern!
+
+// Phase 1: Jeder schreibt zu so einer Aufgabe einen Text.
+const WRITE_PROMPTS = [
+  "Schreibe eine 5-Sterne-Bewertung für ein Hotel.",
+  "Schreibe deine Dating-Profil-Beschreibung.",
+  "Schreibe eine Nachricht an deinen Chef, warum du heute nicht kommst.",
+  "Schreibe einen Kommentar unter einem Katzenvideo.",
+  "Schreibe eine Produktbeschreibung für einen gebrauchten Gartenzwerg.",
+  "Schreibe eine Sprachnachricht-Transkription an deine Oma.",
+  "Schreibe einen Lebenslauf-Satz, der dich unwiderstehlich macht.",
+  "Schreibe einen Beitrag für dein LinkedIn nach dem Urlaub.",
+  "Schreibe eine Kleinanzeige für dein Sofa.",
+  "Schreibe einen Tweet über dein Frühstück.",
+  "Schreibe eine Entschuldigung an deine Nachbarn nach der Party.",
+  "Schreibe die Bewertung für ein Restaurant, in dem du gerade warst.",
+  "Schreibe eine Gute-Nacht-Nachricht an deinen Schwarm.",
+  "Schreibe einen Satz für die Hochzeitsrede deines besten Freundes.",
+  "Schreibe einen Beschwerdebrief an die Deutsche Bahn.",
+  "Schreibe einen Kommentar unter einem Kochrezept.",
+  "Schreibe die Beschreibung deines Lieblings-Hobbys für ein Vereinsheft.",
+  "Schreibe eine WhatsApp-Gruppen-Ankündigung für den nächsten Ausflug.",
+  "Schreibe einen Instagram-Beitrag zu deinem Sonntagsspaziergang.",
+  "Schreibe eine Stellenanzeige für den Job, den du gerade machst.",
+  "Schreibe eine Warnung für Touristen in deiner Stadt.",
+  "Schreibe eine Rezension für ein Buch, das du nie gelesen hast.",
+  "Schreibe einen Forenbeitrag: „Mein Computer macht komische Geräusche“.",
+  "Schreibe einen Werbeslogan für Leitungswasser.",
+  "Schreibe einen Zettel für den Kühlschrank in der WG.",
+];
+
+// Phase 2: Eine andere Person bekommt deinen Text und muss ihn für diesen Kontext umschreiben.
+const TWIST_PROMPTS = [
+  "Mach daraus einen Text, der auf einem Grabstein stehen könnte.",
+  "Mach daraus eine unheimliche Drohung.",
+  "Lass den Autor als größten Angeber der Welt dastehen.",
+  "Lass den Autor total peinlich aussehen.",
+  "Mach daraus einen Heiratsantrag.",
+  "Mach daraus eine Durchsage am Flughafen.",
+  "Mach daraus einen Text, den ein Roboter geschrieben hat.",
+  "Mach daraus eine Verschwörungstheorie.",
+  "Mach daraus eine Wettervorhersage.",
+  "Lass es so klingen, als wäre der Autor ein Superschurke.",
+  "Mach daraus eine Rede vor dem Weltfriedensgipfel.",
+  "Lass es so klingen, als wäre der Autor total verliebt in sich selbst.",
+  "Mach daraus einen Satz aus einem schlechten Horrorfilm.",
+  "Mach daraus ein Geständnis vor Gericht.",
+  "Lass den Autor wie einen Pirat reden.",
+  "Mach daraus die Bedienungsanleitung für ein Haushaltsgerät.",
+  "Lass es so klingen, als wäre der Autor mitten in einer Midlife-Crisis.",
+  "Mach daraus ein Rezept.",
+  "Mach daraus eine Nachricht von einem verärgerten Geist.",
+  "Mach daraus eine Fußball-Reportage.",
+  "Lass den Autor verdächtig wirken.",
+  "Mach daraus eine Ansage vom Kapitän des sinkenden Schiffes.",
+  "Mach daraus den Text einer Zahnpasta-Werbung.",
+  "Mach daraus ein Gutenachtgeschichten-Ende für Kinder.",
+  "Mach daraus ein Gedicht (ein Reim reicht).",
+];
+
+module.exports = { WRITE_PROMPTS, TWIST_PROMPTS };
